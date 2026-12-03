@@ -1,8 +1,18 @@
 """Central configuration. Every value can be overridden with an environment variable."""
 import os
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
+def _default_instance_dir() -> Path:
+    if "TRUEFACE_INSTANCE_DIR" in os.environ:
+        return Path(os.environ["TRUEFACE_INSTANCE_DIR"])
+    # Serverless platforms (such as Vercel) mount the deployment bundle read-only.
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return Path(tempfile.gettempdir()) / "trueface-instance"
+    return BASE_DIR / "instance"
 
 
 def _float(name, default):
@@ -18,7 +28,7 @@ def _bool(name, default):
 
 class Config:
     BASE_DIR = BASE_DIR
-    INSTANCE_DIR = Path(os.environ.get("TRUEFACE_INSTANCE_DIR", BASE_DIR / "instance"))
+    INSTANCE_DIR = _default_instance_dir()
     DATA_DIR = Path(os.environ.get("TRUEFACE_DATA_DIR", BASE_DIR / "data"))
     MODELS_DIR = Path(os.environ.get("TRUEFACE_MODELS_DIR", BASE_DIR / "models"))
 
